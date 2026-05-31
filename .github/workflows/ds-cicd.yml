@@ -1,0 +1,59 @@
+name: Customer Churn DS CI/CD
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  ci:
+    name: CI - Test, Validate, Train
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Validate data
+        run: python src/validate_data.py
+
+      - name: Run pytest
+        run: pytest tests/
+
+      - name: Train model
+        run: python -m src.train
+
+      - name: Upload model artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: churn-model
+          path: |
+            model.pkl
+            metrics.txt
+
+  cd:
+    name: CD - Deploy Demo
+    runs-on: ubuntu-latest
+    needs: ci
+
+    steps:
+      - name: Download model artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: churn-model
+
+      - name: Simulate deployment
+        run: |
+          mkdir deployed_model
+          cp model.pkl deployed_model/model.pkl
+          cp metrics.txt deployed_model/metrics.txt
+          echo "Model deployed successfully"
+          cat deployed_model/metrics.txt
